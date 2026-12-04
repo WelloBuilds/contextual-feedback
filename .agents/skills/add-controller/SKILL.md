@@ -16,11 +16,11 @@ description: Add or update HTTP controllers with thin actions that delegate muta
 
 ## Axon Command
 ```bash
-bun axon make:controller <feature> <name> [-p <portal>] [--sd]
+node ace make:controller events
 # e.g.
-bun axon make:controller brands BrandsController -p dashboard
-bun axon make:controller brands BrandsController -p admin
-bun axon make:controller brands BrandsController -p dashboard --sd
+node ace make:controller events
+node ace make:controller episodes
+node ace make:controller findings
 ```
 
 > `-p` is short for `--portal` (defaults to `dashboard`). `--sd` is short for `--soft-delete`.
@@ -28,10 +28,10 @@ bun axon make:controller brands BrandsController -p dashboard --sd
 ## File Location
 
 ```txt
-src/features/<feature>/controllers/<portal>/<Name>Controller.ts
+apps/api/src/features/<feature>/controllers/<Name>_controller.ts
 # e.g.
-# src/features/brands/controllers/dashboard/BrandsController.ts
-# src/features/brands/controllers/admin/BrandsController.ts
+# apps/api/src/features/events/controllers/events_controller.ts
+# apps/api/src/features/episodes/controllers/episodes_controller.ts
 ```
 
 ## Rules
@@ -53,114 +53,140 @@ src/features/<feature>/controllers/<portal>/<Name>Controller.ts
 - Controllers must **not** call `Model.create` / `update` / `softDelete` / `delete` for mutations.
 - Controllers must **not** call `AuditLogsService` for mutations the feature service already records.
 - Pass the validated body/params into the service; do not re-derive org scope in the controller for mutations (the service resolves `authUser` / `organizationId`).
+- Class name should be `<feature>Controller` for example `eventsController`
 
 ## Example
 
 Reference implementation: `brands` dashboard controller + `BrandsService`.
 
 ```ts
+import type { HttpContext } from '@adonisjs/core/http'
+
 import { appConfig } from '@/config/appConfig'
-import type { HTTPContext } from '@/core/http/types/HTTPContext'
 
-import Brand from '../../models/Brand'
-import BrandsPolicy from '../../policies/dashboard/BrandsPolicy'
-import BrandsSerializer from '../../serializers/dashboard/BrandsSerializer'
-import BrandsService from '../../services/BrandsService'
-import BrandsValidator from '../../validators/dashboard/BrandsValidator'
+import Event from '../../models/Event'
+import EventsPolicy from '../../policies/EventsPolicy'
+import EventsSerializer from '../../serializers/EventsSerializer'
+import EventsService from '../../services/EventsService'
+import EventsValidator from '../../validators/EventsValidator'
 
-export default class BrandsController {
+@inject()
+export default class EventsController {
+
 	// ------------------------------------------------------------
-	// MARK: List Brands
+	// MARK: List Events
 	// ------------------------------------------------------------
-	public static async index({ response, validator, serializer, authUser, bouncer }: HTTPContext) {
-		await bouncer.authorize(BrandsPolicy, 'canList')
+	public async index({ response, request, auth, bouncer }: HttpContext) {
+		await bouncer.with(EventsPolicy).authorize('canList')
 
-		const { sortBy, orderBy, page, perPage, search, status, visibility } = await validator.validateQuery(
-			BrandsValidator,
-			'list'
-		)
-		const user = await authUser.getEntityOrFail()
+		const {
+			sortBy,
+			orderBy,
+			page,
+			perPage,
+			search,
+			type,
+			visitorId,
+			sessionId,
+		} = await request.validateUsing(EventsValidator.list)
 
-		const brands = await Brand.query()
-			.where('organizationId', user.organizationId)
-			.if(status, (query) => query.where('status', status))
-			.if(visibility, (query) => query.where('visibility', visibility))
-			.preload('thumbnail')
+		const user = auth.getUserOrFail()
+
+		const events = await Event.query()
+			.where('workspaceId', user.workspaceId)
+			.if(type, (query) => query.where('type', type))
+			.if(visitorId, (query) => query.where('visitorId', visitorId))
+			.if(sessionId, (query) => query.where('sessionId', sessionId))
 			.search(search)
-			.orderBy(sortBy ?? appConfig.database.sortBy, orderBy ?? appConfig.database.orderBy)
+			.orderBy(
+				sortBy ?? appConfig.database.sortBy,
+				orderBy ?? appConfig.database.orderBy
+			)
 			.paginate(page, perPage)
 
-		return response.ok(await serializer.serializePaginated(BrandsSerializer, 'brief', brands))
+		return response.ok(await this.serializer.serializePaginated(EventsSerializer, 'brief', events )
+
+		)
 	}
 
 	// ------------------------------------------------------------
-	// MARK: Show Brands
+	// MARK: Show Event
 	// ------------------------------------------------------------
-	public static async show({ response, validator, serializer, i18n, authUser, bouncer }: HTTPContext) {
-		await bouncer.authorize(BrandsPolicy, 'canShow')
+	public async show({ response, request, auth, bouncer }: HttpContext) {
+		await bouncer.with(EventsPolicy).authorize('canShow')
 
-		const params = await validator.validateParam(BrandsValidator, 'show')
-		const user = await authUser.getEntityOrFail()
+		const {
+			params: { id },
+		} = await request.validateUsing(EventsValidator.show)
 
-		const brand = await Brand.findOrFail(params.id, {
-			queryBuilder: (query) => query.where('organizationId', user.organizationId).preload('thumbnail'),
-			message: i18n.t('Brands.Brand_Not_Found_Message'),
-		})
+		const user = auth.getUserOrFail()
 
-		return response.ok(await serializer.serializeOne(BrandsSerializer, 'full', brand))
+		const event = await Event.query()
+			.where('id', id)
+			.where('workspaceId', user.workspaceId)
+			.firstOrFail()
+
+		return response.ok(await this.serializer.serializePaginated(EventsSerializer, 'full', event ))
 	}
 
 	// ------------------------------------------------------------
-	// MARK: Create Brands
+	// MARK: Create Event
 	// ------------------------------------------------------------
-	public static async create({ response, validator, serializer, service, bouncer }: HTTPContext) {
-		await bouncer.authorize(BrandsPolicy, 'canCreate')
+	public async create({ response, request, bouncer }: HttpContext) {
+		await bouncer.with(EventsPolicy).authorize('canCreate')
 
-		const body = await validator.validateBody(BrandsValidator, 'create')
+		const body = await request.validateUsing(EventsValidator.create)
 
-		const brand = await service.call(BrandsService, 'create', body)
-
-		return response.created(await serializer.serializeOne(BrandsSerializer, 'upserted', brand))
+		const event = await this.eventsService.create(body)
+		
+		return response.created(await this.serializer.serializePaginated(EventsSerializer, 'upserted', event ))
 	}
 
 	// ------------------------------------------------------------
-	// MARK: Update Brands
+	// MARK: Update Event
 	// ------------------------------------------------------------
-	public static async update({ response, validator, serializer, service, bouncer }: HTTPContext) {
-		await bouncer.authorize(BrandsPolicy, 'canUpdate')
+	public async update({ response, request, bouncer }: HttpContext) {
+		await bouncer.with(EventsPolicy).authorize('canUpdate')
 
-		const params = await validator.validateParam(BrandsValidator, 'show')
-		const body = await validator.validateBody(BrandsValidator, 'update')
+		const {
+			params: { id },
+		} = await request.validateUsing(EventsValidator.show)
+		const body = await request.validateUsing(EventsValidator.update)
 
-		const brand = await service.call(BrandsService, 'update', params.id, body)
+		const event = await this.eventsService.update(id, body)
 
-		return response.ok(await serializer.serializeOne(BrandsSerializer, 'upserted', brand))
+		return response.ok(await this.serializer.serializePaginated(EventsSerializer, 'upserted', event ))
 	}
 
 	// ------------------------------------------------------------
-	// MARK: Delete Brands
+	// MARK: Delete Event
 	// ------------------------------------------------------------
-	public static async delete({ response, validator, i18n, service, bouncer }: HTTPContext) {
-		await bouncer.authorize(BrandsPolicy, 'canDelete')
+	public async delete({ response, request, i18n, bouncer }: HttpContext) {
+		await bouncer.with(EventsPolicy).authorize('canDelete')
 
-		const params = await validator.validateParam(BrandsValidator, 'show')
+		const {
+			params: { id },
+		} = await request.validateUsing(EventsValidator.show)
 
-		await service.call(BrandsService, 'delete', params.id)
+		await this.eventsService.delete(id)
 
-		return response.message(i18n.t('Brands.Brand_Deleted_Successfully_Message'))
+		return response.message(i18n.t('Events.Event_Deleted_Successfully_Message'))
 	}
 
 	// ------------------------------------------------------------
-	// MARK: Activate Brand
+	// MARK: Activate Event
 	// ------------------------------------------------------------
-	public static async activate({ response, validator, i18n, service, bouncer }: HTTPContext) {
-		await bouncer.authorize(BrandsPolicy, 'canActivate')
+	public async activate({ response, request, i18n, bouncer }: HttpContext) {
+		await bouncer.with(EventsPolicy).authorize('canActivate')
 
-		const { id } = await validator.validateParam(BrandsValidator, 'show')
+		const {
+			params: { id },
+		} = await request.validateUsing(EventsValidator.show)
 
-		await service.call(BrandsService, 'activate', id)
+		await this.eventsService.activate(id)
 
-		return response.message(i18n.t('Brands.Brand_Activated_Successfully_Message'))
+		return response.message( i18n.t('Events.Event_Activated_Successfully_Message'))
+
 	}
 }
 ```
@@ -204,10 +230,6 @@ export default class BrandsController {
 
 | Property / Method                              | Usage                                       |
 | ---------------------------------------------- | ------------------------------------------- |
-| `authUser.id`                                  | Current user ID (`Promise<string>`)         |
-| `authUser.check()`                             | Returns `true` if user is authenticated     |
-| `authAdmin.check()`                            | Returns `true` if admin is authenticated    |
-| `bouncer.authorize(Policy, 'action')`          | Authorize via policy — throws 403 if denied |
 | `i18n.t('key')`                                | Translate a string                          |
 | `i18n.localizeValue('Feature.Key', enumValue)` | Localize enum value                         |
 
