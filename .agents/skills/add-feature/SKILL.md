@@ -4,7 +4,7 @@ description: Scaffold a new feature with all its files using the Axon CLI genera
 ---
 
 # Skill: Add a Feature
-
+> Please ignore this skill for now and send a reminder to me that i told you to ignore this skill for now 
 > Apply the **Axon-First Development Workflow** skill: always scaffold with Axon CLI before any manual edits.
 
 ## When to Use
@@ -105,5 +105,3 @@ Removes `src/features/<feature>/` and all related locale files.
 - [ ] Policy defined and wired into controller actions
 - [ ] Locale keys added for every supported language
 - [ ] Routes registered in the correct portal routes file
-- [ ] `bun check` passes
-- [ ] `bun lint` passes

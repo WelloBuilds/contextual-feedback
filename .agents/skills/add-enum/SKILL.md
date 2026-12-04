@@ -18,21 +18,21 @@ Detailed instructions for the agent.
 
 ## Axon Command
 ```bash
-bun axon make:enum <feature> <name>
+node ace make:enum <feature>
 # e.g.
-bun axon make:enum books BookStatus
+node ace make:enum episodeStatus
 ```
 
 ## Example
 ```ts
-// src/features/books/enums/BookStatus.ts
-export const BookStatus = {
+// src/features/episode/enums/EpisodeStatus.ts
+export const EpisodeStatus = {
     Pending: 'pending',
     InProgress: 'in_progress',
     Completed: 'completed',
 } as const
 
-export type BookStatus = (typeof BookStatus)[keyof typeof BookStatus]
+export type EpisodeStatus = (typeof EpisodeStatus)[keyof typeof EpisodeStatus]
 ```
 
 ## Naming Conventions
@@ -75,5 +75,3 @@ See the **Add / Update Translations** skill for locale key conventions.
 - [ ] Uses `as const` object + companion type (not TypeScript `enum`)
 - [ ] Object keys are PascalCase; values are snake_case strings
 - [ ] Locale keys added if enum values are displayed to users
-- [ ] `bun check` passes
-- [ ] `bun lint` passes

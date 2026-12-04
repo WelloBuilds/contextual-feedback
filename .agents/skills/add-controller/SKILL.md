@@ -16,7 +16,7 @@ description: Add or update HTTP controllers with thin actions that delegate muta
 
 ## Axon Command
 ```bash
-node ace make:controller events
+node ace make:controller <feature>
 # e.g.
 node ace make:controller events
 node ace make:controller episodes
@@ -265,5 +265,3 @@ Mutations (`create` / `update` / `delete` / status changes) must go through the 
 - [ ] Errors use `throw new XxxError(...)` — never `response.badRequest(...)` or similar
 - [ ] `bouncer.authorize` used where authorization is required
 - [ ] Auth enforced at the route group level (not per-route)
-- [ ] `bun check` passes
-- [ ] `bun lint` passes
