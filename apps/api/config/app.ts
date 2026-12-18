@@ -1,0 +1,6 @@
+import { defineConfig } from '@adonisjs/core/http'
+
+export const http = defineConfig({
+	allowMethodSpoofing: false,
+	useAsyncLocalStorage: false,
+})

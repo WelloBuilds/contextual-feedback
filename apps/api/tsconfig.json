@@ -1,8 +1,19 @@
 {
+  "extends": "@adonisjs/tsconfig/tsconfig.app.json",
   "compilerOptions": {
     "strict": true,
-    "types": ["bun"],
+    "types": ["node", "bun"],
     "jsx": "react-jsx",
     "jsxImportSource": "hono/jsx"
-  }
+  },
+  "include": [
+    "adonisrc.ts",
+    "ace.js",
+    "bin/**/*.ts",
+    "config/**/*.ts",
+    "exceptions/**/*.ts",
+    "start/**/*.ts",
+    ".adonisjs/server/**/*.ts"
+  ],
+  "exclude": ["node_modules", "build"]
 }
