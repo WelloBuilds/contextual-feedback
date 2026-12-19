@@ -1,0 +1,12 @@
+{
+  "validation": {
+    "invalid_type": "القيمة المتوقعة من النوع {type}.",
+    "invalid_format": "تنسيق {format} غير صالح.",
+    "invalid_value": "القيمة غير صالحة.",
+    "string_min": "يجب أن يحتوي النص على {min} أحرف على الأقل.",
+    "string_max": "يجب ألا يتجاوز النص {max} حرفًا.",
+    "number_min": "يجب ألا تقل القيمة عن {min}.",
+    "number_greater": "يجب أن تكون القيمة أكبر من {min}.",
+    "number_max": "يجب ألا تتجاوز القيمة {max}."
+  }
+}

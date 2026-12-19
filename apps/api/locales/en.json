@@ -1,0 +1,12 @@
+{
+  "validation": {
+    "invalid_type": "Expected {type}.",
+    "invalid_format": "Invalid {format} format.",
+    "invalid_value": "Invalid value.",
+    "string_min": "Must contain at least {min} characters.",
+    "string_max": "Must contain at most {max} characters.",
+    "number_min": "Must be at least {min}.",
+    "number_greater": "Must be greater than {min}.",
+    "number_max": "Must be at most {max}."
+  }
+}

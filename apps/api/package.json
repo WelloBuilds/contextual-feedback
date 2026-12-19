@@ -2,7 +2,6 @@
   "name": "ingestion",
   "type": "module",
   "imports": {
-    "#exceptions/*": "./exceptions/*.js",
     "#start/*": "./start/*.js"
   },
   "scripts": {
@@ -14,13 +13,14 @@
     "db:generate": "drizzle-kit generate",
     "db:push": "drizzle-kit push",
     "db:drop": "drizzle-kit drop",
-    "lint": "bun scripts/lint.ts",
+    "lint": "bun src/core/tooling/lint.ts",
     "check": "tsc --noEmit",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@adonisjs/core": "^7.7.2",
     "@adonisjs/cors": "^3.0.1",
+    "@adonisjs/i18n": "^3.0.2",
     "dotenv": "^18.0.5",
     "drizzle-orm": "^0.45.3",
     "hono": "^4.13.7",

@@ -20,7 +20,6 @@
     "commands/**/*.ts",
     "scaffolding/**/*.ts",
     "config/**/*.ts",
-    "exceptions/**/*.ts",
     "start/**/*.ts",
     "src/**/*.ts",
     ".adonisjs/server/**/*.ts"

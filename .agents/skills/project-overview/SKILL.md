@@ -20,7 +20,7 @@ description: High-level overview of the project, stack, structure, features, con
 | Migrations | Drizzle Kit, configured in `apps/api/drizzle.config.ts` |
 | Validation | Zod |
 | CLI | AdonisJS Ace with project feature generators |
-| i18n | `src/core/i18n/translator.ts` provides a small catalog helper. AdonisJS i18n is planned and is not installed |
+| i18n | AdonisJS i18n with shared `locales/en.json` and `locales/ar.json` catalogs |
 | Cache and queue | No Redis or BullMQ integration in the current API package |
 | Checks | TypeScript and the project lint script |
 
@@ -35,14 +35,14 @@ apps/api/
 ├── config/                # Adonis configuration
 ├── commands/              # Project Ace commands
 ├── scaffolding/           # Feature templates and Ace command loader
-├── exceptions/            # Adonis exception handler
-├── scripts/               # Seed script and lint command
+├── locales/               # English and Arabic translation catalogs
+├── scripts/               # Seed scripts
 ├── drizzle/               # Generated SQL migrations and metadata
 ├── drizzle.config.ts      # Drizzle Kit configuration
 └── src/
     ├── server.ts          # Existing Hono server entry point
     ├── index.ts           # Existing Hono application
-    ├── core/              # Shared errors, validation, queries and translation helper
+    ├── core/              # Shared errors, validation, queries, i18n and tooling
     ├── db/                # Drizzle database client
     ├── models/            # Drizzle table definitions
     └── features/          # Domain feature code

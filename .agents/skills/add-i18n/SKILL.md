@@ -1,86 +1,63 @@
 ---
 name: add-i18n
-description: Add or update translations (i18n) for a feature or globally across the project.
+description: Add or update English and Arabic translations using AdonisJS i18n.
 ---
-
 
 # Skill: Add / Update Translations (i18n)
 
-The supported languages are defined in `src/config/i18nConfig.ts` (`supportedLocales`). Always check that file for the current list — do not assume a fixed set of languages.
-
-The underlying library is **i18xs** (not i18next). Locale files are auto-discovered at request init via `preloadLocalizations: true` — no manual registration needed.
+Use the AdonisJS i18n manager and the two shared catalogs in `apps/api/locales/`.
 
 ## When to Use
-- Use this skill when adding or updating translation keys in any locale file.
-- Use when scaffolding a new language across the entire project.
-- Use when localizing enum values for API responses.
 
-## Ace Command
-```bash
-# Creates locale JSON files for a NEW feature (run once during feature scaffolding)
-node ace make:feature <feature>
-
-# Creates GLOBAL locale JSON files (for shared/cross-feature strings)
-# Project template or workflow required for make:localization.
-# e.g.
-# Project template or workflow required for make:localization.
-# Output: src/locales/<lang>/<name>.json  (one file per supported locale)
-```
-
-> Feature locales (`src/features/<name>/locales/`) are created by `make:feature`, not `make:localization`.
+- Use when adding or updating user-facing messages.
+- Use when adding validation messages for a feature.
+- Use when preparing labels for localized enum values.
 
 ## File Locations
 
-### Feature-level (preferred for feature-specific strings)
+```text
+apps/api/
+├── locales/
+│   ├── en.json
+│   └── ar.json
+├── config/i18n.ts
+└── src/core/i18n/
 ```
-src/features/<name>/locales/<lang>.json   (one file per locale in src/config/i18nConfig.ts)
-```
 
-### Global-level (shared strings, shared enums)
-```
-src/locales/<lang>/
-```
+English and Arabic are the supported languages. Keep every translation in these two files. Organize feature messages under a feature namespace and shared messages under a shared namespace. Do not create separate language directories or feature locale files.
 
-Use for strings shared across multiple features (e.g. `common.json` for shared enum labels).
+## Catalog Rules
 
-## Locale Detection
-
-The current locale is resolved per-request from the `Accept-Language` HTTP header (first value before the comma). Falls back to `en` if the header is absent or the locale is unsupported.
-
-## Naming Conventions
-
-| What                    | Convention                              | Example                          |
-| ----------------------- | --------------------------------------- | -------------------------------- |
-| Top-level namespace key | PascalCase, matches feature dir name    | `"Transactions"`                 |
-| All keys                | PascalCase separated by underscores     | `"Example_Not_Found_Message"`    |
-| Validation group key    | `"Validations"` (plural, nested)        | `"Validations"`                  |
-| Validation key suffix   | `Field_Condition_Error` — condition can be multi-word | `"Name_Required_Error"`, `"Name_Min_Length_Error"`, `"Color_Regex_Error"` |
-| Enum label group key    | Short PascalCase — no entity prefix unless ambiguous | `"Type"`, `"Status"`, `"Rewards_Type"` |
-| Interpolation variables | `{variable}` — English identifiers only | `{min}`, `{max}`, `{length}`     |
+- Add every key to both `en.json` and `ar.json` with identical nesting.
+- Translate values into Arabic and English while preserving product names.
+- Keep interpolation placeholders identical, including their spelling.
+- Use feature namespaces matching the feature name and group validation messages under `Validations`.
+- Keep validation keys descriptive, such as `Name_Min_Error`.
+- Run `bun run lint` to check that both catalogs contain the same keys.
 
 ## Example
 
+`en.json`
+
 ```json
-// src/features/transactions/locales/en.json
 {
-  "Transactions": {
-    "Transaction_Not_Found_Message": "Transaction not found.",
-    "Transaction_Deleted_Successfully_Message": "Transaction deleted successfully.",
-    "Type": {
-      "income": "Income",
-      "expense": "Expense"
-    },
-    "Status": {
-      "pending": "Pending",
-      "cleared": "Cleared",
-      "failed": "Failed"
-    },
+  "Accounts": {
+    "Account_Not_Found_Message": "Account not found.",
     "Validations": {
-      "Amount_Required_Error": "Amount is required.",
-      "Amount_Min_Length_Error": "Amount must be at least {min} characters long.",
-      "Amount_Max_Length_Error": "Amount must be less than {max} characters long.",
-      "Amount_Positive_Error": "Amount must be greater than 0.",
-      "Title_Regex_Error": "Title contains invalid characters."
+      "Name_Min_Error": "Name must contain at least {min} characters."
+    }
+  }
+}
+```
+
+`ar.json`
+
+```json
+{
+  "Accounts": {
+    "Account_Not_Found_Message": "الحساب غير موجود.",
+    "Validations": {
+      "Name_Min_Error": "يجب أن يحتوي الاسم على {min} أحرف على الأقل."
     }
   }
 }
@@ -88,102 +65,49 @@ The current locale is resolved per-request from the `Accept-Language` HTTP heade
 
 ## Using Translations in Code
 
-### In controllers / validators
+Resolve the request locale where translated content is needed.
+
 ```ts
-// Feature message
-i18n.t('Transactions.Transaction_Not_Found_Message')
+import { requestI18n } from '../core/i18n/request_i18n.js'
 
-// Validation key — nested under the feature namespace
-i18n.t('Transactions.Validations.Amount_Required_Error')
-i18n.t('Transactions.Validations.Amount_Min_Length_Error', { min: 1 })
-
-// Global validation keys (generic Zod constraints — from src/locales/)
-this.context.i18n.t('validation.string.min', { min: 1 })
-this.context.i18n.t('validation.string.max', { max: 255 })
-this.context.i18n.t('validation.string.length', { length: 7 })
-this.context.i18n.t('validation.string.regex')
-this.context.i18n.t('validation.number.min', { min: 0 })
-this.context.i18n.t('validation.number.max', { max: 100 })
+const i18n = requestI18n(request)
+i18n.t('Accounts.Account_Not_Found_Message')
+i18n.t('Accounts.Validations.Name_Min_Error', { min: 2 })
 ```
 
-### Localizing enum values (serializers only)
+`requestI18n` uses the request's accepted languages and falls back to English. For work without a request, use the AdonisJS i18n manager's `locale()` method.
+
+### Validation
+
+Pass the request's i18n instance to `parseInput` for shared Zod validation messages.
+
 ```ts
-// Returns: { id: 'income', title: 'Income' }
-this.context.i18n.localizeValue('Transactions.Type', item.type)
+const input = parseInput(AccountsValidator.create(), request.body(), i18n)
 ```
 
-Return type is `LocalizedEnum` (`{ id: string, title: string }`), defined in `src/core/serializer/types/LocalizedEnum.ts`.
+Generic messages live under `validation` in both catalogs. Add feature-specific keys under the feature's `Validations` group when a generic message is insufficient.
 
-The enum value is matched **case-insensitively** — enum value `'income'` matches key `'income'` or `'Income'`.
+### Enum labels
 
-### Global shared enum example
-```json
-// src/locales/en/common.json
-{
-  "Enums": {
-    "Order_By": {
-      "asc": "Ascending",
-      "desc": "Descending"
-    }
-  }
-}
-```
-Usage: `i18n.localizeValue('Enums.Order_By', value)`
+Keep enum labels in both catalogs under the feature or shared namespace. Localized enum response helpers can be introduced when the response contract needs them.
 
-## Adding a New Language
+## Translation Workflow
 
-1. **Register the locale** in `src/config/i18nConfig.ts`:
-   ```ts
-   supportedLocales: ['en', 'ar', 'fr']  // add new code here
-   ```
-2. **Add global locale files** — mirror every file in `src/locales/en/` under `src/locales/<lang>/`.
-3. **Add feature locale files** — for every feature with a `locales/` directory, create `<lang>.json` alongside the existing ones.
-4. **Translate all values** — do not copy English strings into non-English files.
-5. **Run a heuristic scan** for accidental English leftovers.
+1. Find the relevant namespace in `locales/en.json`.
+2. Add or update the corresponding keys in both catalogs.
+3. Translate the values and preserve all placeholders.
+4. Check the wording and key parity with `bun run lint`.
 
-> No code changes are needed beyond the config and locale files — i18xs discovers files automatically.
+### AI-Assisted Translation
 
-## AI-Assisted Translation Workflow
-
-Use when an AI agent handles translation. Use this prompt template:
-
-```md
-Add locale `<lang>` to this project.
-
-Rules:
-1) Keep JSON keys and nesting identical to `en` files.
-2) Translate all user-facing values to `<target language>`.
-3) Keep placeholders unchanged (`{min}`, `{max}`, `{verificationCode}`).
-   - Placeholder identifiers must stay English (e.g. keep `{number}` as-is in every locale).
-4) Keep brand/product names unchanged.
-5) Return a coverage report with files scanned, files translated, and intentionally untranslated values with reasons.
-```
-
-### Validation commands
-```bash
-# Count locale files for the target language
-find src/locales/<lang> src/features -path "*/locales/<lang>.json" -type f | wc -l
-
-# Detect likely English leftovers (heuristic)
-rg -n "\".*\b(the|and|or|is|are|not|required|successfully|invalid|please)\b.*\"" \
-  src/locales/<lang> src/features/**/locales/<lang>.json
-```
+Translate the requested values into English and Arabic. Preserve keys, nesting, placeholders, and product names. Review any intentionally untranslated values.
 
 ## Checklist
 
-- [ ] `bun run lint` passes
-- [ ] `bun run check` passes
-- [ ] `bun run typecheck` passes
-- [ ] Key added to a locale file for every language in `src/config/i18nConfig.ts` → `supportedLocales`
-- [ ] New locale values are translated (not copied English placeholders)
-- [ ] Feature namespace (top-level JSON key) matches the feature directory name in PascalCase
-- [ ] All keys are PascalCase separated by underscores (e.g. `Hello_World`, `Example_Type`)
-- [ ] Validation messages are nested under `"Validations"` (plural) inside the feature namespace
-- [ ] Validation key suffix is short: `Field_Condition_Error` (e.g. `Name_Min_Error`)
-- [ ] Enum localization uses `i18n.localizeValue(...)` in serializers only (not controllers or validators)
-- [ ] Interpolation placeholders use `{variable}` format
-- [ ] Placeholder identifiers are preserved in English across all locale files
-- [ ] AI translation used strict prompt + produced coverage report (if AI-assisted)
-- [ ] Post-translation heuristic scan completed for accidental English leftovers
-- [ ] the TypeScript check passes
-- [ ] the configured lint check passes
+- [ ] Both `en.json` and `ar.json` contain the same keys and nesting.
+- [ ] Arabic and English values are translated appropriately.
+- [ ] Interpolation placeholders match across languages.
+- [ ] Feature and validation messages use the appropriate namespace.
+- [ ] `bun run lint` passes.
+- [ ] `bun run check` passes.
+- [ ] `bun run typecheck` passes.
