@@ -9,7 +9,10 @@ export default defineConfig({
 		() => import('@adonisjs/i18n/i18n_provider'),
 	],
 	preloads: [() => import('#start/routes'), () => import('#start/kernel')],
-	metaFiles: [{ pattern: 'locales/*.json', reloadServer: false }],
+	metaFiles: [
+		{ pattern: 'locales/*.json', reloadServer: false },
+		{ pattern: 'src/features/*/locales/*.json', reloadServer: false },
+	],
 	hooks: {
 		init: [indexEntities()],
 	},

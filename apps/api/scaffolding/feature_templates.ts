@@ -1,9 +1,9 @@
 import { access, mkdir, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 
-export const kinds = ['controller', 'route', 'service', 'validator', 'serializer', 'model', 'type', 'enum', 'seeder'] as const
+export const kinds = ['controller', 'route', 'service', 'validator', 'serializer', 'model', 'type', 'enum', 'seeder', 'locales'] as const
 export type Kind = (typeof kinds)[number]
-export const defaultKinds: Kind[] = ['controller', 'route', 'service', 'validator']
+export const defaultKinds: Kind[] = ['controller', 'route', 'service', 'validator', 'locales']
 
 function resourceNames(name: string) {
   const plural = name[0].toUpperCase() + name.slice(1)
@@ -11,7 +11,7 @@ function resourceNames(name: string) {
   return { plural, singular }
 }
 
-function templates(name: string): Record<Kind, { path: string; content: string }> {
+function templates(name: string): Record<Kind, { path: string; content: string }[]> {
   const { plural, singular } = resourceNames(name)
   const base = `src/features/${name}`
   const actions = [
@@ -19,7 +19,7 @@ function templates(name: string): Record<Kind, { path: string; content: string }
     ['Update', singular, 'update'], ['Delete', singular, 'delete'],
   ]
   const methods = actions.map(([verb, resource, action]) => `  // ------------------------------------------------------------\n  // MARK: ${verb} ${resource}\n  // ------------------------------------------------------------\n  async ${action}() {\n    throw new NotImplementedError()\n  }`).join('\n\n')
-  return {
+  const files: Record<Exclude<Kind, 'locales'>, { path: string; content: string }> = {
     controller: { path: `${base}/controllers/${plural}Controller.ts`, content: `import type { HttpContext } from '@adonisjs/core/http'\nimport { NotImplementedError } from '../../../core/errors/http_errors.js'\n\nexport default class ${plural}Controller {\n${methods.replaceAll('() {', '(_ctx: HttpContext) {')}\n}\n` },
     route: { path: `${base}/routes/${name}Route.ts`, content: `import router from '@adonisjs/core/services/router'\nimport ${plural}Controller from '../controllers/${plural}Controller.js'\n\nrouter.group(() => {\n  router.get('/', [${plural}Controller, 'index'])\n  router.get('/:id', [${plural}Controller, 'show'])\n  router.post('/', [${plural}Controller, 'create'])\n  router.patch('/:id', [${plural}Controller, 'update'])\n  router.delete('/:id', [${plural}Controller, 'delete'])\n}).prefix('/${name}')\n` },
     service: { path: `${base}/services/${plural}Service.ts`, content: `import { NotImplementedError } from '../../../core/errors/http_errors.js'\n\nexport default class ${plural}Service {\n  static async create() {\n    throw new NotImplementedError()\n  }\n\n  static async update() {\n    throw new NotImplementedError()\n  }\n\n  static async delete() {\n    throw new NotImplementedError()\n  }\n}\n` },
@@ -30,12 +30,19 @@ function templates(name: string): Record<Kind, { path: string; content: string }
     enum: { path: `${base}/enums/${name}Status.ts`, content: `export enum ${singular}Status {\n}\n` },
     seeder: { path: `scripts/seed${plural}.ts`, content: `import 'dotenv/config'\nimport { NotImplementedError } from '../src/core/errors/http_errors.js'\n\nexport async function seed${plural}() {\n  throw new NotImplementedError()\n}\n` },
   }
+  return {
+    ...Object.fromEntries(Object.entries(files).map(([kind, file]) => [kind, [file]])),
+    locales: ['en', 'ar'].map((locale) => ({
+      path: `${base}/locales/${locale}.json`,
+      content: `${JSON.stringify({ [plural]: {} }, null, 2)}\n`,
+    })),
+  } as Record<Kind, { path: string; content: string }[]>
 }
 
 export async function generateFiles(root: string, name: string, selected: readonly Kind[], dryRun: boolean) {
   if (!/^[a-z][a-zA-Z0-9]*$/.test(name)) throw new Error('Use a lower camel case feature name')
   const available = templates(name)
-  const files = [...new Set(selected)].map((kind) => {
+  const files = [...new Set(selected)].flatMap((kind) => {
     if (!kinds.includes(kind)) throw new Error(`Unknown kind: ${kind}. Choose ${kinds.join(', ')}`)
     return available[kind]
   })

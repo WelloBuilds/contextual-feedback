@@ -5,7 +5,7 @@ description: Add or update English and Arabic translations using AdonisJS i18n.
 
 # Skill: Add / Update Translations (i18n)
 
-Use the AdonisJS i18n manager and the two shared catalogs in `apps/api/locales/`.
+Use the AdonisJS i18n manager with shared and feature-specific catalogs.
 
 ## When to Use
 
@@ -18,26 +18,33 @@ Use the AdonisJS i18n manager and the two shared catalogs in `apps/api/locales/`
 ```text
 apps/api/
 ├── locales/
-│   ├── en.json
-│   └── ar.json
+│   ├── en.json                  # Shared English 
+│   └── ar.json                  # Shared Arabic 
+├── src/features/<feature>/locales/
+│   ├── en.json                  # Feature English 
+│   └── ar.json                  # Feature Arabic 
 ├── config/i18n.ts
 └── src/core/i18n/
 ```
 
-English and Arabic are the supported languages. Keep every translation in these two files. Organize feature messages under a feature namespace and shared messages under a shared namespace. Do not create separate language directories or feature locale files.
+English and Arabic are the supported languages. Root catalogs contain words and messages shared across features, such as “at”, “in”, “sort”, and “filter”. Keep feature-specific messages in that feature's own catalogs.
+
+Run `node ace make:locales <feature>` from `apps/api` to create the feature's two catalogs. Use `--dry-run` to preview the paths. `node ace make:feature <feature> --only=locales` also generates them.
 
 ## Catalog Rules
 
 - Add every key to both `en.json` and `ar.json` with identical nesting.
 - Translate values into Arabic and English while preserving product names.
 - Keep interpolation placeholders identical, including their spelling.
-- Use feature namespaces matching the feature name and group validation messages under `Validations`.
+- Use a feature namespace matching the feature name. Nest objects as needed, including `Validations` for validation messages and `Statuses` for status labels. Further nesting is supported.
 - Keep validation keys descriptive, such as `Name_Min_Error`.
-- Run `bun run lint` to check that both catalogs contain the same keys.
+- Run `bun run lint` to check matching keys in each English and Arabic catalog pair.
 
 ## Example
 
-`en.json`
+The following files belong to the accounts feature.
+
+`src/features/accounts/locales/en.json`
 
 ```json
 {
@@ -50,7 +57,7 @@ English and Arabic are the supported languages. Keep every translation in these 
 }
 ```
 
-`ar.json`
+`src/features/accounts/locales/ar.json`
 
 ```json
 {
@@ -62,6 +69,21 @@ English and Arabic are the supported languages. Keep every translation in these 
   }
 }
 ```
+
+Nested status labels can follow the same structure in both files.
+
+```json
+{
+  "Accounts": {
+    "Statuses": {
+      "active": "Active",
+      "inactive": "Inactive"
+    }
+  }
+}
+```
+
+Use a dotted key such as `Accounts.Statuses.active` to resolve a nested value.
 
 ## Using Translations in Code
 
@@ -93,7 +115,7 @@ Keep enum labels in both catalogs under the feature or shared namespace. Localiz
 
 ## Translation Workflow
 
-1. Find the relevant namespace in `locales/en.json`.
+1. Choose the shared catalogs or the feature catalogs and find the relevant namespace in `en.json`.
 2. Add or update the corresponding keys in both catalogs.
 3. Translate the values and preserve all placeholders.
 4. Check the wording and key parity with `bun run lint`.

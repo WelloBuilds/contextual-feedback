@@ -1,7 +1,7 @@
 import { readdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import ts from 'typescript'
-import { loadLocaleCatalogs, localeKeyDifferences } from '../i18n/locale_catalog.js'
+import { featureLocaleDirectories, loadProjectCatalogs, localeKeyDifferences } from '../i18n/locale_catalog.js'
 
 // Keep these rules small and independent of formatting preferences.
 async function filesIn(directory: string): Promise<string[]> {
@@ -17,9 +17,14 @@ async function filesIn(directory: string): Promise<string[]> {
 
 let errors = 0
 try {
-  const differences = localeKeyDifferences(await loadLocaleCatalogs(join(process.cwd(), 'locales')))
-  for (const difference of differences) console.error(difference)
-  errors += differences.length
+	const root = join(process.cwd(), 'locales')
+	const features = join(process.cwd(), 'src/features')
+	for (const directory of [root, ...await featureLocaleDirectories(features)]) {
+		const differences = await localeKeyDifferences(directory)
+		for (const difference of differences) console.error(`${directory}: ${difference}`)
+		errors += differences.length
+	}
+	await loadProjectCatalogs(root, features)
 } catch (error) {
   console.error('Invalid locale catalogs:', error)
   errors++
