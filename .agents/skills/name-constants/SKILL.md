@@ -3,6 +3,7 @@ name: name-constants
 description: Name backend constants in camelCase — not PascalCase and not SCREAMING_SNAKE_CASE.
 ---
 
+
 # Skill: Name Constants
 
 ## When to Use
@@ -18,7 +19,7 @@ PascalCase is for enums, types, and classes — never for constants. SCREAMING_S
 
 Object keys inside constant objects are camelCase (`minLength`, not `MinLength`).
 
-There is no Axon `make:constant` generator. Create constant files by hand, except permission lists (`bun axon make:permission`).
+There is no Axon `make:constant` generator. Create constant files by hand, except permission lists (the planned make:permission workflow).
 
 ## Naming Conventions
 
@@ -91,19 +92,22 @@ src/constants/regexPatterns.ts
 Permission constant files are generated, not hand-written:
 
 ```bash
-bun axon make:permission <feature>
+# Project template or workflow required for make:permission.
 # e.g.
-bun axon make:permission vendors
+# Project template or workflow required for make:permission.
 ```
 
 Axon already emits a camelCase export (`vendorsPermissions`) in `src/features/<feature>/constants/` and a PascalCase keys enum (`VendorsPermissionKeys`) in `enums/`. Do not rename the generated constant to PascalCase.
 
 ## Checklist
 
+- [ ] `bun run lint` passes
+- [ ] `bun run check` passes
+- [ ] `bun run typecheck` passes
 - [ ] Export name is camelCase — not PascalCase, not SCREAMING_SNAKE_CASE
 - [ ] File name is camelCase and matches the primary export
 - [ ] Object keys inside the constant are camelCase
 - [ ] Closed named variants live in `enums/` as PascalCase (see **Add Enum**)
-- [ ] Permission lists use `bun axon make:permission`, not a hand-named file
-- [ ] `bun check` passes
-- [ ] `bun lint` passes
+- [ ] Permission lists use the planned make:permission workflow, not a hand-named file
+- [ ] the TypeScript check passes
+- [ ] the configured lint check passes

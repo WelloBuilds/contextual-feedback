@@ -3,17 +3,18 @@ name: add-seeder
 description: Populate the database with initial or reference data using a feature seeder.
 ---
 
+
 # Skill: Add a Database Seeder
 
 ## When to Use
 - Use this skill when you need to populate the database with initial or reference data.
 - Use when adding test/dev data via factories.
 
-## Axon Command
+## Ace Command
 ```bash
-bun axon make:seeder <feature> <name>
+node ace make:seeder <feature>
 # e.g.
-bun axon make:seeder transactions TransactionSeeder
+node ace make:seeder transactions
 ```
 
 The generator creates the seeder file **and automatically appends the feature name to
@@ -28,7 +29,9 @@ src/constants/seedersList.ts                    # ordering config (auto-updated)
 
 ## How Auto-Discovery Works
 
-`bun axon db:seed` scans **all** `src/features/*/seeders/*Seeder.ts` files at runtime and
+The dispatcher and ordered discovery described here require a project implementation. The current seed script runs through `bun run db:seed-templates`.
+
+the planned db:seed workflow scans **all** `src/features/*/seeders/*Seeder.ts` files at runtime and
 runs each one — no central registration file required.
 
 `src/constants/seedersList.ts` only controls **run order** (dependency ordering).
@@ -104,15 +107,19 @@ Reorder manually only when a strict dependency requires it.
 ## Running Seeders
 
 ```bash
-bun axon db:seed          # interactive seeder picker (shows all discovered seeders)
-bun axon db:seed --all    # run all discovered seeders in order
-bun axon reset            # full dev reset: wipe + migrate + seed all
+# Project template or workflow required for db:seed.
+# Project template or workflow required for db:seed.
+# Project template or workflow required for reset.
 ```
 
 ## Checklist
+
+- [ ] `bun run lint` passes
+- [ ] `bun run check` passes
+- [ ] `bun run typecheck` passes
 - [ ] Seeder file is in `src/features/<name>/seeders/`
 - [ ] Seeder class has a `static async seed()` method (no base class)
 - [ ] Data inserts use `createMany` or are guarded to be safe to re-run
 - [ ] If the seeder has FK dependencies, its feature name is ordered correctly in `seedersList.ts`
-- [ ] `bun check` passes
-- [ ] `bun lint` passes
+- [ ] the TypeScript check passes
+- [ ] the configured lint check passes

@@ -84,6 +84,10 @@ export const dashboardRoutes = new Elysia()
 The `beforeHandle` callback runs before every route inside the `.guard()` block. If it throws, the request is aborted with that error's status code.
 
 ## Checklist
+
+- [ ] `bun run lint` passes
+- [ ] `bun run check` passes
+- [ ] `bun run typecheck` passes
 - [ ] Middleware file in `src/features/<name>/middlewares/<portal>/`
 - [ ] Middleware class has a `static async` method receiving `HTTPContext`
 - [ ] Throws an appropriate error class (`UnauthorizedError`, `ForbiddenError`, etc.) on failure

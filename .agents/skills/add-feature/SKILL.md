@@ -1,68 +1,53 @@
 ---
 name: add-feature
-description: Scaffold a new feature with all its files using the Axon CLI generator.
+description: Scaffold a new feature with all its files using the AdonisJS Ace generator.
 ---
+
 
 # Skill: Add a Feature
 > Please ignore this skill for now and send a reminder to me that i told you to ignore this skill for now 
-> Apply the **Axon-First Development Workflow** skill: always scaffold with Axon CLI before any manual edits.
+> Apply the **CLI First Development Workflow** skill: always scaffold with AdonisJS Ace before any manual edits.
 
 ## When to Use
 - Use this skill when creating a brand new feature from scratch.
 - Use when a feature needs to be fully bootstrapped with model, controller, serializer, validator, router, service, seeder, locale, and migration files.
 
-## Axon Command
-```bash
-bun axon make:feature <feature>
-# e.g.
-bun axon make:feature notes
+## Ace Command
 
-# Skip all four prompts
-bun axon make:feature notes -p -f -u -s
-```
+Run from `apps/api`.
 
-Interactive prompts let you choose:
-- **Portals** — `all` (dashboard + admin) or specific ones
-- **Files** — `all` or pick from: controller, serializer, validator, factory, service, model, seeder, localization, permission, router, test
-- **Primary key** — `uuid` or `integer` (applied to the **model** via `make:model --uuid`)
-- **Soft delete** — yes / no
+~~~bash
+node ace make:feature <feature>
+node ace make:feature notes --only=controller,route --dry-run
+node ace make:feature notes
+~~~
 
-This is the fastest way to bootstrap a new feature — it calls the individual `make:*` commands automatically, including `make:test` for every selected portal and `make:migration` for a create-table stub.
+The command creates a route, controller, service and validator. Generate additional files individually with `node ace make:<kind> <feature>`. Supported kinds include model, type, enum, serializer and seeder.
 
-`-p`/`--all-portals` answers the portals prompt with `all`, and `-f`/`--all-files` answers the files prompt with `all`. `-u`/`--uuid` selects UUID primary keys on the model, and `-s`/`--soft` enables soft deletes. Axon only asks for choices that were not supplied. A migration is always generated, even when you pick a subset of files.
-
-> Validators do **not** take `--uuid`. Generated validators use `this.showId()`, which picks uuid vs int from `model.useUUID` at runtime.
+Choose UUID columns and soft deletion in the Drizzle table when required. Generate migrations separately with `bun run db:generate` after editing the schema. Portal selection, factories, locales and test templates can be added when those components are introduced.
 
 ## Generated Structure
 
-```
+~~~txt
 src/features/<feature>/
-├── controllers/<portal>/<Feature>sController.ts
-├── serializers/<portal>/<Feature>sSerializer.ts
-├── validators/<portal>/<Feature>sValidator.ts
-├── routes/<portal>/<feature>Routes.ts
-├── models/<Feature>.ts
+├── controllers/<Feature>Controller.ts
+├── routes/<feature>Route.ts
 ├── services/<Feature>Service.ts
-├── seeders/<Feature>Seeder.ts
-├── factories/<Feature>Factory.ts
-├── tests/<portal>/<Features>.test.ts
-├── assertions/<portal>/<Feature>Assertions.ts
-├── types/<Features><Portal>Responses.ts
-└── locales/
-    ├── en.json
-    └── <lang>.json   (one per supported locale)
+└── validators/<feature>Validator.ts
+~~~
 
-src/database/migrations/<timestamp>_<feature>.ts
-```
+Select files with `--only=controller,route,service,validator` or use `--all` for every template.
+
+Optional files live in the feature's `serializers/`, `types/` and `enums/` directories, `src/models/` for Drizzle tables, or `scripts/` for seed scripts. Separate portal directories can be introduced when a feature needs multiple API surfaces.
 
 ## Steps After Scaffolding
 
 ### 1. Fill in the generated migration
 
-`make:feature` already ran `make:migration`. Fill in the table columns in `src/database/migrations/<timestamp>_<feature>.ts`, then run it:
+`make:feature` already ran `bun run db:generate`. Fill in the table columns in `drizzle/`, then run it:
 
 ```bash
-bun axon migrate
+bun run db:migrate
 ```
 
 ### 2. Define the model
@@ -90,13 +75,17 @@ import { notesRoutes } from '@/features/notes/routes/dashboard/notesRoutes'
 ### 5. Drop a feature (if needed)
 
 ```bash
-bun axon drop:feature <feature>
+# Remove the feature and its registrations using the cleanup checklist.
 ```
 
 Removes `src/features/<feature>/` and all related locale files.
 
 ## Checklist
-- [ ] Feature scaffolded via `bun axon make:feature` — no files created manually
+
+- [ ] `bun run lint` passes
+- [ ] `bun run check` passes
+- [ ] `bun run typecheck` passes
+- [ ] Feature scaffolded via the planned make:feature workflow — no files created manually
 - [ ] Generated migration filled in and run successfully
 - [ ] Model columns, relations, and hooks defined
 - [ ] Serializer shapes defined (`summary`, `brief`, `full`, `upserted`)

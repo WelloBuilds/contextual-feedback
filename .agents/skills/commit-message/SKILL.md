@@ -72,6 +72,9 @@ test(wallet): add integration tests for transfer rollback
 
 ## Checklist
 
+- [ ] `bun run lint` passes
+- [ ] `bun run check` passes
+- [ ] `bun run typecheck` passes
 - [ ] Type is valid and matches the dominant change
 - [ ] Summary clearly states what changed
 - [ ] Summary is concise, imperative, and ≤ 72 chars

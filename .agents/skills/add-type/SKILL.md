@@ -3,6 +3,7 @@ name: add-type
 description: Add a TypeScript type definition file to a feature.
 ---
 
+
 # Skill: Add a Type
 
 ## When to Use
@@ -16,11 +17,11 @@ description: Add a TypeScript type definition file to a feature.
 - Type name must be **singular PascalCase** (e.g. `CreateAccountInput`, not `createAccountInput` or `CreateAccountInputs`).
 - Always import types with `import type`.
 
-## Axon Command
+## Ace Command
 ```bash
-bun axon make:type <feature> <name>
+node ace make:type <feature>
 # e.g.
-bun axon make:type accounts CreateAccountInput
+node ace make:type accounts
 ```
 
 ## File Location
@@ -59,9 +60,13 @@ import type { CreateAccountInput } from '@/features/accounts/types/CreateAccount
 ```
 
 ## Checklist
+
+- [ ] `bun run lint` passes
+- [ ] `bun run check` passes
+- [ ] `bun run typecheck` passes
 - [ ] File in `src/features/<name>/types/<TypeName>.ts`
 - [ ] Type name is singular PascalCase
 - [ ] Uses `type` keyword — not `interface`
 - [ ] One type per file, file name matches the type name
 - [ ] Imported with `import type` wherever used
-- [ ] `bun check` passes
+- [ ] the TypeScript check passes

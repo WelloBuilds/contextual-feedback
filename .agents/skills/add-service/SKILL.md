@@ -3,6 +3,7 @@ name: add-service
 description: Add or update feature services that own mutations, org scoping, and audit logging for controller actions.
 ---
 
+
 # Skill: Add a Service Class
 
 > Pair with the **Add Controller** skill: every controller mutation (`create`, `update`, `delete`, `activate`, …) must call a matching service method. `index` / `show` stay in the controller.
@@ -15,14 +16,27 @@ description: Add or update feature services that own mutations, org scoping, and
 - Implementing any controller action other than `index` / `show`
 - Moving business logic, org scoping, transactions, or audit logging out of a controller
 
-## Axon Command
+## Ace Command
 ```bash
-bun axon make:service <feature> <name>
+node ace make:service <feature>
 # e.g.
-bun axon make:service brands BrandsService
+node ace make:service brands
 ```
 
 ## File Location
+
+~~~ts
+import { eq } from 'drizzle-orm'
+import { db } from '../../../db/index.js'
+import { reportsTable } from '../../../models/reports.model.js'
+
+export default class ReportsService {
+  static async list(workspaceId: string) {
+    return db.select().from(reportsTable).where(eq(reportsTable.workspaceId, workspaceId))
+  }
+}
+~~~
+This example assumes the table defines workspaceId. For multiple related writes, use the transaction object for every participating query.
 
 ```
 src/features/<feature>/services/<Feature>Service.ts
@@ -31,6 +45,8 @@ src/features/<feature>/services/<Feature>Service.ts
 > Each feature has only **one** service file. Do not create multiple service files per feature — add methods to the existing service instead.
 
 ## Default Pattern — Context-Aware Service (tenant / organization features)
+
+The context-aware base service and audit helpers below are planned components. Current feature services can use static methods and Drizzle directly.
 
 Extend `BaseService` when the feature is request-aware or organization-scoped (most dashboard-portal catalog and commerce features). `BaseService` supplies the request `context`, typed authenticated-principal helpers, request metadata, and request-scoped service resolution. The service owns:
 
@@ -201,6 +217,10 @@ Mirror controller mutation actions 1:1 in the service:
 Do **not** add `index` / `show` (list/detail reads) to the service unless the query logic is reused outside the controller.
 
 ## Checklist
+
+- [ ] `bun run lint` passes
+- [ ] `bun run check` passes
+- [ ] `bun run typecheck` passes
 - [ ] Only one service file per feature
 - [ ] Service lives in `src/features/<feature>/services/`
 - [ ] Mutation methods use `ValidatorInput<typeof XxxValidator, 'method'>` (no hand-written create/update aliases)
@@ -211,5 +231,5 @@ Do **not** add `index` / `show` (list/detail reads) to the service unless the qu
 - [ ] Controllers call via `service.call()` / `service.make()` — never `new Service(...)`
 - [ ] Service-to-service calls use `this.makeService(OtherService)` — never `new OtherService(this.context)`
 - [ ] `MARK` comments on public methods
-- [ ] `bun check` passes
-- [ ] `bun lint` passes
+- [ ] the TypeScript check passes
+- [ ] the configured lint check passes

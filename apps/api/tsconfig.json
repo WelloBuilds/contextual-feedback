@@ -2,18 +2,31 @@
   "extends": "@adonisjs/tsconfig/tsconfig.app.json",
   "compilerOptions": {
     "strict": true,
-    "types": ["node", "bun"],
+    "types": [
+      "node",
+      "bun"
+    ],
     "jsx": "react-jsx",
-    "jsxImportSource": "hono/jsx"
+    "jsxImportSource": "hono/jsx",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "noUnusedLocals": false,
+    "noUnusedParameters": false
   },
   "include": [
     "adonisrc.ts",
     "ace.js",
     "bin/**/*.ts",
+    "commands/**/*.ts",
+    "scaffolding/**/*.ts",
     "config/**/*.ts",
     "exceptions/**/*.ts",
     "start/**/*.ts",
+    "src/**/*.ts",
     ".adonisjs/server/**/*.ts"
   ],
-  "exclude": ["node_modules", "build"]
+  "exclude": [
+    "node_modules",
+    "build"
+  ]
 }

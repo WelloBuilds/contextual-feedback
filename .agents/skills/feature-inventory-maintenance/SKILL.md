@@ -3,6 +3,7 @@ name: feature-inventory-maintenance
 description: Keep documented feature inventory aligned with actual folders under src/features.
 ---
 
+
 # Skill: Feature Inventory Maintenance
 
 ## When to Use
@@ -22,6 +23,10 @@ src/features/
 - Flag unknown/legacy features for follow-up instead of guessing descriptions.
 
 ## Checklist
+
+- [ ] `bun run lint` passes
+- [ ] `bun run check` passes
+- [ ] `bun run typecheck` passes
 - [ ] Compared documented list with current `src/features` directories
 - [ ] Added missing features and removed stale ones in docs
 - [ ] Descriptions are concise and correct

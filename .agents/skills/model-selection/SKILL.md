@@ -43,3 +43,9 @@ Prefer `inherit-worker` to stay on the selected model, or `composer-worker` when
 ## Related Rule
 
 Always-applied Cursor rule: `.cursor/rules/model-selection.mdc`
+
+## Checklist
+
+- [ ] `bun run lint` passes
+- [ ] `bun run check` passes
+- [ ] `bun run typecheck` passes

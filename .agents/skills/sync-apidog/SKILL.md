@@ -3,9 +3,10 @@ name: sync-apidog
 description: Synchronize APIDog modules, feature endpoint folders, reusable request schemas, reusable response schemas, and endpoint schema references after creating or modifying API routes, controllers, validators, or serializers. Use for every API change in the dashboard, admin, or store portal and whenever the user asks to document or update APIs in APIDog.
 ---
 
+
 # Sync APIs to APIDog
 
-Document the implemented API contract in APIDog after the code is complete and verified.
+Document the implemented API contract in APIDog after the code is complete and verified. Use the Adonis route declarations, controller actions and Zod schemas as the source of truth.
 Treat APIDog synchronization as part of the API task, not as optional follow-up work.
 
 ## Configuration
@@ -323,3 +324,9 @@ Do not claim these UI-only steps were completed unless they were actually perfor
 - [ ] Paths are relative to the portal base URL
 - [ ] Path parameters use environment variable examples
 - [ ] The final exported APIDog module was checked after synchronization
+
+## Checklist
+
+- [ ] `bun run lint` passes
+- [ ] `bun run check` passes
+- [ ] `bun run typecheck` passes

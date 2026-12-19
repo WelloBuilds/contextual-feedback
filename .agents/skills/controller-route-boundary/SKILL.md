@@ -3,6 +3,7 @@ name: controller-route-boundary
 description: Rules for keeping controllers thin, routes explicit, and mutations in feature services.
 ---
 
+
 # Skill: Controller-Route Boundary
 
 > Pair with the **Add Controller** and **Add Service** skills.
@@ -55,6 +56,10 @@ Reference / global features (countries, currencies, states, languages, …) stil
 5. Keep route handlers thin and explicit
 
 ## Checklist
+
+- [ ] `bun run lint` passes
+- [ ] `bun run check` passes
+- [ ] `bun run typecheck` passes
 - [ ] Every controller method is linked in a route file
 - [ ] No dead/unrouted controller methods remain
 - [ ] `index` / `show` stay in the controller

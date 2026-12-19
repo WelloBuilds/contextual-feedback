@@ -3,6 +3,7 @@ name: marks-and-comment-style
 description: Rules for MARK section comments and comment style in feature code files.
 ---
 
+
 # Skill: Marks + Comment Style
 
 ## When to Use
@@ -116,6 +117,10 @@ export default class AccountsMigration extends BaseSchema {
 ```
 
 ## Checklist
+
+- [ ] `bun run lint` passes
+- [ ] `bun run check` passes
+- [ ] `bun run typecheck` passes
 - [ ] MARK comments present in all required locations
 - [ ] No descriptive or redundant comments remain
 - [ ] No comments that restate obvious variable names or operations

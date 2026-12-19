@@ -3,6 +3,7 @@ name: add-serializer
 description: Add or edit serializer classes that shape API responses for a feature.
 ---
 
+
 # Skill: Add a Serializer
 
 > Apply the **Marks + Comment Style** skill: add a `MARK` before each serializer method.
@@ -12,12 +13,12 @@ description: Add or edit serializer classes that shape API responses for a featu
 - Use when a new feature needs its response structure defined.
 - Use when adding an admin-specific serializer alongside the dashboard one.
 
-## Axon Command
+## Ace Command
 ```bash
-bun axon make:serializer <feature> <name> [-p <portal>]
+node ace make:serializer <feature>
 # e.g.
-bun axon make:serializer transactions TransactionsSerializer
-bun axon make:serializer transactions TransactionsSerializer -p admin
+node ace make:serializer transactions
+node ace make:serializer transactions
 ```
 
 > `-p` is short for `--portal` (defaults to `dashboard`).
@@ -56,6 +57,29 @@ The four methods form a strict superset chain: **`summary` ⊆ `brief` ⊆ `full
 Raw relation IDs are forbidden in the read chain: `summary`, `brief`, and `full` must never return foreign-key fields such as `organization_id`, `category_id`, or `vendor_id`. Return the nested relation through its serializer when the read shape needs it. Raw relation IDs are allowed only in `upserted`.
 
 ## Example
+
+~~~ts
+type Report = { id: string; title: string }
+
+export default class ReportsSerializer {
+  static summary(report: Report | null) {
+    return report ? { id: report.id } : null
+  }
+
+  static brief(report: Report | null) {
+    return report ? { id: report.id, title: report.title } : null
+  }
+
+  static full(report: Report | null) {
+    return this.brief(report)
+  }
+
+  static upserted(report: Report | null) {
+    return report ? { ...report } : null
+  }
+}
+~~~
+Use actual table types and response fields for the feature. The generated methods are placeholders until implemented.
 
 ```ts
 import BaseSerializer from '@/core/serializer/BaseSerializer'
@@ -255,6 +279,10 @@ return response.ok(await serializer.serializeMany(ExamplesSerializer, 'summary',
 ```
 
 ## Checklist
+
+- [ ] `bun run lint` passes
+- [ ] `bun run check` passes
+- [ ] `bun run typecheck` passes
 - [ ] Serializer lives in `src/features/<name>/serializers/<portal>/`
 - [ ] Class name is the feature name in PascalCase plural + `Serializer` (e.g. `TransactionsSerializer`)
 - [ ] Class extends `BaseSerializer<Model>`
@@ -271,5 +299,5 @@ return response.ok(await serializer.serializeMany(ExamplesSerializer, 'summary',
 - [ ] Nested relations use `Promise.all` when there are multiple independent nests
 - [ ] MARK comments present before each method
 - [ ] Controller uses `serializeOne` / `serializeMany` / `serializePaginated`
-- [ ] `bun check` passes
-- [ ] `bun lint` passes
+- [ ] the TypeScript check passes
+- [ ] the configured lint check passes

@@ -3,6 +3,7 @@ name: maintain-skill-index-sync
 description: Keep AGENTS skill index synchronized with actual files in .agents/skills after skill changes.
 ---
 
+
 # Skill: Maintain Skill Index Sync
 
 ## When to Use
@@ -21,6 +22,10 @@ AGENTS.md
 - Remove stale entries for deleted skills.
 
 ## Checklist
+
+- [ ] `bun run lint` passes
+- [ ] `bun run check` passes
+- [ ] `bun run typecheck` passes
 - [ ] Updated `AGENTS.md` skill index
 - [ ] Verified every listed path exists in `.agents/skills/`
 - [ ] No duplicate or conflicting skill names

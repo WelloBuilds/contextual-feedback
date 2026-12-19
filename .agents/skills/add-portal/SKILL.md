@@ -3,9 +3,10 @@ name: add-portal
 description: Add a new portal (dashboard, admin, etc.) to an existing feature.
 ---
 
+
 # Skill: Add a Portal to an Existing Feature
 
-> Apply the **Axon-First Development** skill: generate scaffolding with Axon CLI before manual edits.
+> Apply the **CLI First Development** skill: generate scaffolding with AdonisJS Ace before manual edits.
 > Apply the **Add a Router** skill when wiring controller actions into the portal route file.
 
 ## When to Use
@@ -29,11 +30,11 @@ When adding or changing a portal, update the matching frontend contract and
 keep its `NEXT_PUBLIC_API_BASE_URL` pointed at that portal. Do not treat the
 admin frontend as the dashboard frontend.
 
-## Axon Command
+## Ace Command
 ```bash
-bun axon make:portal <feature> <portal>
+# Project template or workflow required for make:portal.
 # e.g.
-bun axon make:portal notes admin
+# Project template or workflow required for make:portal.
 ```
 
 Interactive prompts let you choose:
@@ -68,27 +69,15 @@ If the portal is new (no `src/routes/<portal>Routes.ts` exists yet), create its 
 
 **Authenticated portals** (`dashboard`, `admin`) use auth middleware + an auth-guarded group:
 
-```ts
-// src/routes/<portal>Routes.ts
-import Elysia from 'elysia'
+~~~ts
+// src/features/notes/routes/<portal>/notesRoutes.ts
+import router from '@adonisjs/core/services/router'
+import NotesController from '../../controllers/<portal>/NotesController.js'
 
-import type { HTTPContext } from '@/core/http/types/HTTPContext'
-import AuthenticationMiddleware from '@/features/authentication/middlewares/<portal>/AuthenticationMiddleware'
-import { authenticationRoutes } from '@/features/authentication/routes/<portal>/authenticationRoutes'
-
-export const <portal>Routes = new Elysia({ prefix: '/<portal>' })
-	.use(authenticationRoutes)
-	.guard(
-		{
-			beforeHandle: async (context) => {
-				await AuthenticationMiddleware.checkAuth(context as unknown as HTTPContext)
-			},
-		},
-		(router) =>
-			router
-				// feature routes go here
-	)
-```
+router.group(() => {
+  router.get('/', [NotesController, 'list'])
+}).prefix('/<portal>/notes')
+~~~
 
 **Public portals** (`store`) skip auth and mount feature routes directly. Tenant scope is resolved from `x-store-subdomain` / `x-store-host` headers via `OrganizationsService.resolveStoreTenant` (validated by store `OrganizationsValidator`). At least one header is required.
 
@@ -96,18 +85,14 @@ The public `website` portal mounts routes in `src/routes/websiteRoutes.ts` witho
 authentication or store tenant resolution. Its plan catalog is global and only
 returns active, public plans. Register new website routers in that file manually.
 
-```ts
+~~~ts
 // src/routes/storeRoutes.ts
-import Elysia from 'elysia'
-
-import { brandsRoutes } from '@/features/brands/routes/store/brandsRoutes'
-
-export const storeRoutes = new Elysia({ prefix: '/store' }).use(brandsRoutes)
-```
+import '../features/brands/routes/store/brandsRoutes.js'
+~~~
 
 > Controllers call `await service.call(OrganizationsService, 'resolveStoreTenant')` before feature query/body validation. `ServiceContext` includes `validator` so the service can run `validateHeaders`.
 >
-> `bun axon make:router --portal=store` only knows how to register into `dashboardRoutes` / `adminRoutes`. For the store portal, create the feature router manually and register it in `src/routes/storeRoutes.ts`.
+> The feature-file template does not register portal routes. Create the portal route module and import it from `src/routes/storeRoutes.ts`.
 
 ## Steps After Scaffolding
 
@@ -122,37 +107,31 @@ export const storeRoutes = new Elysia({ prefix: '/store' }).use(brandsRoutes)
 
 Import and mount the feature router in the portal's top-level routes file:
 
-```ts
+~~~ts
 // src/routes/<portal>Routes.ts
-import { notesRoutes } from '@/features/notes/routes/<portal>/notesRoutes'
+import '../features/notes/routes/<portal>/notesRoutes.js'
+~~~
 
-// inside the auth-guarded group:
-.use(notesRoutes)
-```
+### 3. Register the portal in `start/routes.ts` (new portals only)
 
-### 3. Mount the portal in `src/server.ts` (new portals only)
+If `src/routes/<portal>Routes.ts` is newly created, import it from `start/routes.ts` alongside the existing portals:
 
-If `src/routes/<portal>Routes.ts` is newly created, import and mount it in `src/server.ts` alongside the existing portals:
-
-```ts
-// src/server.ts
-import { <portal>Routes } from '@/routes/<portal>Routes'
-
-export const app = new Elysia({ prefix: '/v2' })
-	// ...existing plugins...
-	.use(dashboardRoutes)
-	.use(adminRoutes)
-	.use(<portal>Routes)   // ← add here
-	.listen(process.env.PORT || 3000)
-```
+~~~ts
+// start/routes.ts
+import '../src/routes/<portal>Routes.js'
+~~~
 
 ## Checklist
-- [ ] Portal files generated via `bun axon make:portal <feature> <portal>`
+
+- [ ] `bun run lint` passes
+- [ ] `bun run check` passes
+- [ ] `bun run typecheck` passes
+- [ ] Portal files generated via the planned make:portal workflow
 - [ ] Controller customized for portal-specific logic
 - [ ] Serializer shapes match portal needs
 - [ ] Validator rules appropriate for the portal
 - [ ] `src/routes/<portal>Routes.ts` exists — create it if this is a new portal
-- [ ] Feature router imported and `.use()`d in `src/routes/<portal>Routes.ts`
-- [ ] New portal mounted in `src/server.ts` (new portals only)
-- [ ] `bun check` passes
-- [ ] `bun lint` passes
+- [ ] Feature route module imported in `src/routes/<portal>Routes.ts`
+- [ ] New portal registered in `start/routes.ts` (new portals only)
+- [ ] the TypeScript check passes
+- [ ] the configured lint check passes

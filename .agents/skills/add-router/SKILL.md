@@ -3,6 +3,7 @@ name: add-router
 description: Add or update feature route files and register them in top-level dashboard, admin, or store routes.
 ---
 
+
 # Skill: Add a Router
 
 > Apply the **Controller-Route Boundary** skill: routes only wire handlers and middleware — no business logic in route files.
@@ -11,24 +12,19 @@ description: Add or update feature route files and register them in top-level da
 - Use this skill when creating or editing route files under `routes/dashboard`, `routes/admin`, or `routes/store`.
 - Use when wiring controller actions into API endpoints.
 
-## Axon Command
-```bash
-bun axon make:router <feature> <name> [-p <portal>]
-# e.g.
-bun axon make:router accounts accounts -p dashboard
-bun axon make:router accounts accounts -p admin
-```
+## Ace Command
 
-> `-p` is short for `--portal` (defaults to `dashboard`).
+~~~bash
+node ace make:route <feature>
+~~~
 
 ## File Location
 
-```txt
-src/features/<feature>/routes/<portal>/<name>Routes.ts
-# e.g.
-# src/features/accounts/routes/dashboard/accountsRoutes.ts
-# src/features/accounts/routes/admin/accountsRoutes.ts
-```
+~~~txt
+src/features/<feature>/routes/<feature>Route.ts
+~~~
+
+Portal-specific route directories can be added when a feature needs separate API surfaces.
 
 Portal base URLs:
 
@@ -48,45 +44,37 @@ Frontend ownership:
 
 ## Example
 
+~~~ts
+import router from '@adonisjs/core/services/router'
+import ReportsController from '../controllers/ReportsController.js'
+
+router.get('/reports', [ReportsController, 'list'])
+~~~
+Import the route module from start/routes.ts.
+
 ```ts
-import { Elysia } from 'elysia'
+import router from '@adonisjs/core/services/router'
+import AccountsController from '../../controllers/dashboard/AccountsController.js'
 
-import { handler } from '@/core/http/helpers/controllerHandler'
-
-import AccountsController from '../../controllers/dashboard/AccountsController'
-
-export const accountsRoutes = new Elysia({ prefix: '/accounts' })
-	.get('/', handler(AccountsController.index))
-	.get('/:id', handler(AccountsController.show))
-	.post('/', handler(AccountsController.create))
-	.put('/:id', handler(AccountsController.update))
-	.delete('/:id', handler(AccountsController.delete))
-	.post('/:id/archive', handler(AccountsController.archive))
+router.group(() => {
+  router.get('/', [AccountsController, 'index'])
+  router.get('/:id', [AccountsController, 'show'])
+  router.post('/', [AccountsController, 'create'])
+  router.put('/:id', [AccountsController, 'update'])
+  router.delete('/:id', [AccountsController, 'delete'])
+  router.post('/:id/archive', [AccountsController, 'archive'])
+}).prefix('/accounts')
 ```
 
 ## Registering Routes
 
-`bun axon make:router` creates the feature route file and auto-registers it in
-the matching dashboard or admin top-level routes file inside the auth-guarded
-group. Store routers must be registered manually in
-`src/routes/storeRoutes.ts`, because store routes are public and the generator
-does not auto-register that portal.
+Import the route module in `start/routes.ts` so Adonis registers its routes.
 
-If you create a router manually, import it and add `.use()` inside the auth-guarded group:
+~~~ts
+import '../src/features/accounts/routes/accountsRoute.js'
+~~~
 
-```ts
-// src/routes/dashboardRoutes.ts
-import { brandsRoutes } from '@/features/brands/routes/dashboard/brandsRoutes'
-.use(brandsRoutes)
-
-// src/routes/adminRoutes.ts
-import { brandsRoutes } from '@/features/brands/routes/admin/brandsRoutes'
-.use(brandsRoutes)
-
-// src/routes/storeRoutes.ts
-import { brandsRoutes } from '@/features/brands/routes/store/brandsRoutes'
-.use(brandsRoutes)
-```
+For separate portal modules, import the appropriate feature route modules from each portal's registration file and import that file from `start/routes.ts`. Keep the route prefix and controller action names consistent with the API contract.
 
 ## Rules
 
@@ -97,10 +85,14 @@ import { brandsRoutes } from '@/features/brands/routes/store/brandsRoutes'
 - Every mapped controller method must exist — no phantom routes.
 
 ## Checklist
-- [ ] Route file generated via Axon CLI
+
+- [ ] `bun run lint` passes
+- [ ] `bun run check` passes
+- [ ] `bun run typecheck` passes
+- [ ] Route file generated via AdonisJS Ace
 - [ ] Endpoints mapped to existing controller methods
 - [ ] Router registered in the correct top-level routes file (`dashboardRoutes.ts`, `adminRoutes.ts`, or `storeRoutes.ts`)
 - [ ] Auth/portal grouping is correct (`dashboard`/`admin` guarded; `store` public)
 - [ ] No business logic in route file
-- [ ] `bun check` passes
-- [ ] `bun lint` passes
+- [ ] the TypeScript check passes
+- [ ] the configured lint check passes

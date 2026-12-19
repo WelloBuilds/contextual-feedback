@@ -3,6 +3,7 @@ name: run-tests
 description: How to run and write tests for feature APIs using Vitest.
 ---
 
+
 # Skill: Run Tests
 
 ## When to Use
@@ -76,8 +77,8 @@ error, run **Developer: Reload Window** from the command palette.
    - `REDIS_URL` → your Redis connection string
    - `DATABASE_LOGS` → `false`
 
-4. Run migrations on the test DB: `bun axon migrate`
-5. Seed reference data: `bun axon db:seed --all`
+4. Run migrations on the test DB: `bun run db:migrate`
+5. Seed reference data: the planned db:seed workflow
 
 > **Note**: If `DATABASE_URL` or `REDIS_URL` are injected as Cursor Cloud secrets, they take
 > precedence over `.env.test.local`. Use a separate test database URL to avoid writing to production data.
@@ -94,18 +95,18 @@ Each feature portal has three supporting files:
 
 ## Generating Test Files
 
-Use the Axon CLI to scaffold all three files at once:
+Use the AdonisJS Ace to scaffold all three files at once:
 
 ```bash
 # Generate dashboard-portal tests (default)
-bun axon make:test <feature> <ModelName>
+# Project template or workflow required for make:test.
 
 # Generate admin-portal tests
-bun axon make:test <feature> <ModelName> --portal=admin
+# Project template or workflow required for make:test.
 
 # Examples
-bun axon make:test tags Tag
-bun axon make:test tags Tag --portal=admin
+# Project template or workflow required for make:test.
+# Project template or workflow required for make:test.
 ```
 
 Generated files follow the same pattern as `countries` and `currencies`.
@@ -158,6 +159,9 @@ const response = await typed<TagListResponse>(api.dashboard.tags.get({ headers }
 
 ## Checklist
 
+- [ ] `bun run lint` passes
+- [ ] `bun run check` passes
+- [ ] `bun run typecheck` passes
 - [ ] `.env.test.local` exists with correct test DB URL
 - [ ] Migrations and seeds applied to test DB
 - [ ] `bun run test` used (not `bun test`)

@@ -3,6 +3,7 @@ name: use-cache
 description: Read from and write to the Redis cache using the cache service.
 ---
 
+
 # Skill: Use the Cache Service
 
 ## When to Use
@@ -22,6 +23,8 @@ After draining requests and jobs, call `cache.close()` to permanently close the
 cache. Injected Redis clients and their event handlers remain caller-owned.
 
 ## Automatic ORM Query Caching
+
+The automatic cache integration below requires a Drizzle implementation. Define invalidation and transaction behavior when adding it.
 
 For database queries, use `.cache()` directly on the model query. The ORM owns
 keys and invalidation; controllers and services must not manually delete keys
@@ -229,6 +232,10 @@ Use colon-separated namespaces for cache keys:
 ```
 
 ## Checklist
+
+- [ ] `bun run lint` passes
+- [ ] `bun run check` passes
+- [ ] `bun run typecheck` passes
 - [ ] `cache` from `HTTPContext` used inside controllers
 - [ ] `import { cache } from '@/core/cache'` used outside HTTP context (jobs, seeders, services)
 - [ ] TTL set appropriately — or `setForever` for static/rarely-changing data

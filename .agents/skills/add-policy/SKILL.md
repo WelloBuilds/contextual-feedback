@@ -159,6 +159,10 @@ await bouncer.authorize(AccountPolicy, 'canList', { canBypass: true })
 > Only use `canBypass: true` for truly public/reference data endpoints where access control is not required.
 
 ## Checklist
+
+- [ ] `bun run lint` passes
+- [ ] `bun run check` passes
+- [ ] `bun run typecheck` passes
 - [ ] Policy file in `src/features/<name>/policies/<portal>/`
 - [ ] Each policy method returns `Promise<boolean>`
 - [ ] `bouncer.authorize(Policy, 'action')` called at the top of each protected controller method

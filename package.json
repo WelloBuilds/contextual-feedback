@@ -5,7 +5,10 @@
   "main": "index.js",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
-    "dev": "ts-node src/index.ts"
+    "dev": "ts-node src/index.ts",
+    "lint": "bun run --cwd apps/api lint",
+    "check": "bun run --cwd apps/api typecheck",
+    "typecheck": "bun run --cwd apps/api typecheck"
   },
   "workspaces": [
     "packages/*"

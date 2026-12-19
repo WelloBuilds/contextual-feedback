@@ -3,6 +3,7 @@ name: parent-child-delete
 description: Apply prevent vs detach vs history rules when deleting a parent that has children. Soft-delete does not run PostgreSQL ON DELETE. Use for every feature service delete() that has related records.
 ---
 
+
 # Skill: Parent–Child Delete
 
 ## When to Use
@@ -109,6 +110,9 @@ Add `Cannot_Delete_*_Message` to the feature `locales/en.json` and `ar.json`. Do
 
 ## Checklist
 
+- [ ] `bun run lint` passes
+- [ ] `bun run check` passes
+- [ ] `bun run typecheck` passes
 - [ ] Policy lives in the feature service, not `softDelete()` / model hooks
 - [ ] Prevent runs inside `Database.transaction`
 - [ ] Prevent uses `hasRelated` / `exists` + `BadRequestError` + `i18n.t(...)`

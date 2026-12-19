@@ -1,7 +1,8 @@
 ---
 name: add-model
-description: Add or update feature models using Axon generators and project ORM conventions.
+description: Add or update feature models using Ace generators and project ORM conventions.
 ---
+
 
 # Skill: Add a Model
 
@@ -9,14 +10,24 @@ description: Add or update feature models using Axon generators and project ORM 
 - Use this skill when creating or editing a model in `src/features/<feature>/models/`.
 - Use when adding relations, query scopes, computed attributes, or soft-delete/UUID behavior.
 
-## Axon Command
+## Ace Command
 ```bash
-bun axon make:model <feature> <name> [--uuid] [--soft-delete]
+node ace make:model <feature>
 # e.g.
-bun axon make:model transactions Transaction --uuid --soft-delete
+node ace make:model transactions
 ```
 
 ## File Location
+
+~~~ts
+import { pgTable, uuid } from 'drizzle-orm/pg-core'
+
+export const reportsTable = pgTable('reports', {
+  id: uuid('id').primaryKey(),
+  workspaceId: uuid('workspace_id').notNull(),
+})
+~~~
+Define references, defaults and other columns according to the actual schema requirements.
 
 ```txt
 src/features/<feature>/models/<Name>.ts
@@ -30,8 +41,12 @@ src/features/<feature>/models/<Name>.ts
 - Put cross-model business workflows in services.
 
 ## Checklist
-- [ ] Model generated via Axon CLI
+
+- [ ] `bun run lint` passes
+- [ ] `bun run check` passes
+- [ ] `bun run typecheck` passes
+- [ ] Model generated via AdonisJS Ace
 - [ ] Fields and relation names align with migration schema
 - [ ] `MARK` sections added and readable
-- [ ] `bun check` passes
-- [ ] `bun lint` passes
+- [ ] the TypeScript check passes
+- [ ] the configured lint check passes

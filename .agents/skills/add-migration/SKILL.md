@@ -1,7 +1,8 @@
 ---
 name: add-migration
-description: Create or alter database tables using the Axon CLI migration generator.
+description: Create or alter database tables using the AdonisJS Ace migration generator.
 ---
+
 
 # Skill: Add a Database Migration
 
@@ -10,196 +11,109 @@ description: Create or alter database tables using the Axon CLI migration genera
 - Use when altering an existing table (adding/dropping columns, indexes, etc.).
 - Use when creating a pivot/join table for a many-to-many relationship.
 
-## Axon Command
-```bash
-bun axon make:migration <name>
-# e.g.
-bun axon make:migration users             # create table
-bun axon make:migration update_users      # alter table
-bun axon make:migration users_tags        # pivot table
-```
+## Ace Command
 
-> Always use the Axon CLI to generate migration files — never create them manually. The CLI generates the file at `src/database/migrations/<timestamp>_<name>.ts`.
-> `bun axon make:feature <feature>` already runs `make:migration` — only run this command yourself for extra tables, alters, or pivot tables.
+~~~bash
+node ace make:migration create_examples
+node ace make:migration update_examples
+node ace make:migration create_examples_tags
+~~~
+
+Run from `apps/api` after editing the Drizzle table definitions. The name labels the generated migration. Drizzle generates SQL for schema changes and writes it under `drizzle/`. Use `--custom` for an empty SQL migration. `make:feature` does not generate migrations.
 
 ## String Columns
 
-Never specify a length for string columns at the database level.
-
-```ts
-// Correct
-table.string('code').nullable()
-
-// Incorrect
-table.string('code', 32).nullable()
-```
-
-Enforce string length limits in validators instead of migrations. This applies to every string column, including names, codes, prefixes, slugs, emails, statuses, and external identifiers.
+Use PostgreSQL `text()` for strings without a database length limit. Apply length rules in Zod validators. Use `varchar` with a length when the schema explicitly requires a database constraint.
 
 ## MARK Structure
 
-Every migration file must have 3 MARK section comments:
-
-```ts
-// ------------------------------------------------------------
-// MARK: Configuration
-// ------------------------------------------------------------
-protected tableName = 'examples'
-
-// ------------------------------------------------------------
-// MARK: Migration Up
-// ------------------------------------------------------------
-public async up(): Promise<void> { ... }
-
-// ------------------------------------------------------------
-// MARK: Migration Down
-// ------------------------------------------------------------
-public async down(): Promise<void> { ... }
-```
-
-> Exception: migrations with no `tableName` (e.g. raw SQL extensions) only get `Migration Up` and `Migration Down`.
+Group related table columns and indexes with `MARK` comments where they help navigation. Drizzle generates SQL from the table definitions. Review the generated SQL for each change, including any data migration or rollback requirements.
 
 ## Example
 
+After editing the table definitions, run `node ace make:migration create_examples` from `apps/api`. The command passes the name to Drizzle Kit. Use `--custom` for an empty SQL migration.
+
 ### Create Table
 
-```ts
-import BaseSchema from '@/core/database/migrations/BaseSchema'
+~~~ts
+import { pgTable, uuid, text, integer, real, boolean, timestamp, index } from 'drizzle-orm/pg-core'
+import { users } from './user.model'
 
-export default class CreateExamplesMigration extends BaseSchema {
-	// ------------------------------------------------------------
-	// MARK: Configuration
-	// ------------------------------------------------------------
-	protected tableName = 'examples'
+export const examples = pgTable('examples', {
+  id: uuid('id').primaryKey(),
+  name: text('name').notNull(),
+  description: text('description'),
+  userId: integer('user_id').references(() => users.id, { onDelete: 'cascade' }).notNull(),
+  status: text('status').default('active').notNull(),
+  amount: real('amount').default(0).notNull(),
+  isActive: boolean('is_active').default(true),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  deletedAt: timestamp('deleted_at', { withTimezone: true }),
+}, (table) => [index('examples_user_id_idx').on(table.userId)])
+~~~
 
-	// ------------------------------------------------------------
-	// MARK: Migration Up
-	// ------------------------------------------------------------
-	public async up(): Promise<void> {
-		await this.schema.createTable(this.tableName, (table) => {
-			table.uuid('id').primary()
-			table.string('name').notNullable()
-			table.string('description').nullable()
-			table.integer('user_id').references('users.id').onDelete('cascade').notNullable().index()
-			table.string('status').defaultTo('active').notNullable()
-			table.float('amount').defaultTo(0).notNullable()
-			table.boolean('is_active').defaultTo(true)
-			table.timestamps(true)
-			table.softDeletes({ useTz: true })
-		})
-	}
-
-	// ------------------------------------------------------------
-	// MARK: Migration Down
-	// ------------------------------------------------------------
-	public async down(): Promise<void> {
-		await this.schema.dropTable(this.tableName)
-	}
-}
-```
+Use the actual referenced table and key type in the feature. Add a deleted timestamp only for features that use soft deletion.
 
 ### Alter Table
 
-```ts
-import BaseSchema from '@/core/database/migrations/BaseSchema'
+Add `newColumn: text('new_column')` to the existing table, remove the old column when appropriate, and add or remove indexes in the table's index callback. Generate the migration and inspect the SQL. A reverse change can restore a column definition, but it cannot recover deleted data. Plan a separate data migration when necessary.
 
-export default class UpdateExamplesMigration extends BaseSchema {
-	// ------------------------------------------------------------
-	// MARK: Configuration
-	// ------------------------------------------------------------
-	protected tableName = 'examples'
+### Pivot / Join Table
 
-	// ------------------------------------------------------------
-	// MARK: Migration Up
-	// ------------------------------------------------------------
-	public async up(): Promise<void> {
-		await this.schema.alterTable(this.tableName, (table) => {
-			table.string('new_column').nullable()
-			table.dropColumn('old_column')
-			table.index('some_column')
-		})
-	}
+~~~ts
+import { pgTable, uuid, integer, primaryKey, timestamp } from 'drizzle-orm/pg-core'
+import { examples } from './example.model'
+import { tags } from './tag.model'
 
-	// ------------------------------------------------------------
-	// MARK: Migration Down
-	// ------------------------------------------------------------
-	public async down(): Promise<void> {
-		await this.schema.alterTable(this.tableName, (table) => {
-			table.dropColumn('new_column')
-			table.string('old_column').nullable()
-			table.dropIndex('some_column')
-		})
-	}
-}
-```
-
-### Pivot / Join Table (many-to-many)
-
-```ts
-import BaseSchema from '@/core/database/migrations/BaseSchema'
-
-export default class CreateExamplesTagsMigration extends BaseSchema {
-	// ------------------------------------------------------------
-	// MARK: Configuration
-	// ------------------------------------------------------------
-	protected tableName = 'examples_tags'
-
-	// ------------------------------------------------------------
-	// MARK: Migration Up
-	// ------------------------------------------------------------
-	public async up(): Promise<void> {
-		await this.schema.createTable(this.tableName, (table) => {
-			table.uuid('example_id').references('examples.id').onDelete('cascade').notNullable()
-			table.integer('tag_id').references('tags.id').onDelete('cascade').notNullable()
-			table.primary(['example_id', 'tag_id'])
-			table.timestamps(true)
-		})
-	}
-
-	// ------------------------------------------------------------
-	// MARK: Migration Down
-	// ------------------------------------------------------------
-	public async down(): Promise<void> {
-		await this.schema.dropTable(this.tableName)
-	}
-}
-```
+export const examplesTags = pgTable('examples_tags', {
+  exampleId: uuid('example_id').references(() => examples.id, { onDelete: 'cascade' }).notNull(),
+  tagId: integer('tag_id').references(() => tags.id, { onDelete: 'cascade' }).notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+}, (table) => [primaryKey({ columns: [table.exampleId, table.tagId] })])
+~~~
 
 ## Naming Conventions
 
-| Operation    | File name pattern                    |
-| ------------ | ------------------------------------ |
-| Create table | `<timestamp>_<table_name>.ts`        |
-| Update table | `<timestamp>_update_<table_name>.ts` |
-| Pivot table  | `<timestamp>_<table_a>_<table_b>.ts` |
+| Operation | Schema name |
+| --- | --- |
+| Create table | `src/models/<name>.model.ts` |
+| Update table | Edit the existing table definition |
+| Pivot table | `<table_a>_<table_b>` |
+
+Drizzle chooses migration filenames and records metadata under `drizzle/`.
 
 ## Column Reference
 
-| Type              | Knex method                                            |
-| ----------------- | ------------------------------------------------------ |
-| UUID PK           | `table.uuid('id').primary()`                           |
-| Auto-increment PK | `table.increments('id')`                               |
-| String            | `table.string('col')`                                  |
-| Text              | `table.text('col')`                                    |
-| Integer           | `table.integer('col')`                                 |
-| Float             | `table.float('col')`                                   |
-| Boolean           | `table.boolean('col')`                                 |
-| Date              | `table.date('col')`                                    |
-| Timestamp with TZ | `table.timestamp('col', { useTz: true })`              |
-| JSON              | `table.json('col')`                                    |
-| Foreign key       | `.references('table.col').onDelete('cascade')`         |
-| Index             | `.index()` on column or `table.index('col')`           |
-| Soft delete       | `table.softDeletes({ useTz: true })`                   |
-| Timestamps        | `table.timestamps(true)` → `created_at`, `updated_at`  |
+| Type | Drizzle method |
+| --- | --- |
+| UUID PK | `uuid('id').primaryKey()` |
+| Auto-increment PK | `serial('id').primaryKey()` |
+| String / text | `text('col')` |
+| Integer | `integer('col')` |
+| Float | `real('col')` |
+| Boolean | `boolean('col')` |
+| Date | `date('col')` |
+| Timestamp with TZ | `timestamp('col', { withTimezone: true })` |
+| JSON | `jsonb('col')` |
+| Foreign key | `.references(() => table.id, { onDelete: 'cascade' })` |
+| Index | `index('name').on(table.col)` |
+| Soft delete | `timestamp('deleted_at', { withTimezone: true })` |
+| Timestamps | `created_at` and `updated_at` timestamp columns |
 
 ## Running Migrations
 
 ```bash
-bun migrate    # Run all pending migrations
+bun run db:migrate    # Run all pending migrations
 ```
 
 ## Checklist
-- [ ] File was generated with `bun axon make:migration <name>` — never created manually
+
+- [ ] `bun run lint` passes
+- [ ] `bun run check` passes
+- [ ] `bun run typecheck` passes
+- [ ] File was generated with `node ace make:migration <name>` — never created manually
 - [ ] `MARK: Configuration`, `MARK: Migration Up`, `MARK: Migration Down` are present
 - [ ] `up()` is fully reversible by `down()`
 - [ ] Foreign keys use `.onDelete('cascade')` or `.onDelete('set null')` as appropriate
@@ -207,5 +121,38 @@ bun migrate    # Run all pending migrations
 - [ ] Column names are `snake_case` (model will camelCase them automatically)
 - [ ] No `table.string(...)` call specifies a database-level length
 - [ ] `bun migrate` runs without errors
-- [ ] `bun check` passes
-- [ ] `bun lint` passes
+- [ ] the TypeScript check passes
+- [ ] the configured lint check passes
+
+## Lucid migration format
+
+Lucid is AdonisJS's optional ORM. It is not installed in this application. If the project adopts Lucid, its `make:migration` produces a `BaseSchema` class with `up` and `down` methods. The following illustrates the equivalent create and rollback structure after integration.
+
+~~~ts
+import { BaseSchema } from '@adonisjs/lucid/schema'
+
+export default class extends BaseSchema {
+  protected tableName = 'examples'
+
+  // ------------------------------------------------------------
+  // MARK: Migration Up
+  // ------------------------------------------------------------
+  async up() {
+    this.schema.createTable(this.tableName, (table) => {
+      table.uuid('id').primary()
+      table.text('name').notNullable()
+      table.timestamp('created_at', { useTz: true })
+      table.timestamp('updated_at', { useTz: true })
+    })
+  }
+
+  // ------------------------------------------------------------
+  // MARK: Migration Down
+  // ------------------------------------------------------------
+  async down() {
+    this.schema.dropTable(this.tableName)
+  }
+}
+~~~
+
+Lucid supports `migration:rollback`, `migration:reset`, `migration:refresh` and `migration:fresh`. Current Drizzle migrations have no automatic `down` method. Review and author a reverse migration when a rollback is needed. Dropped data cannot be recovered by recreating a column.

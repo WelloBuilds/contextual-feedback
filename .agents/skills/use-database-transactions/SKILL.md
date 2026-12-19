@@ -3,11 +3,22 @@ name: use-database-transactions
 description: Wrap multi-step database operations in transactions to ensure atomicity.
 ---
 
+
 # Skill: Use Database Transactions
 
 ## When to Use
 - Use when a controller action or service performs multiple database writes that must all succeed or all fail together.
 - Use when creating, updating, or deleting multiple related records in a single operation.
+
+~~~ts
+import { db } from '../../db/index.js'
+
+const result = await db.transaction(async (tx) => {
+  // Execute each participating Drizzle query through tx.
+  return performRelatedWrites(tx)
+})
+~~~
+Pass tx to helper functions explicitly. performRelatedWrites represents a feature function to implement. The retry and read-only patterns below require corresponding implementations.
 
 ## Import
 
@@ -91,9 +102,13 @@ try {
 - The error is re-thrown after rollback, so controller error handling still works normally.
 
 ## Checklist
+
+- [ ] `bun run lint` passes
+- [ ] `bun run check` passes
+- [ ] `bun run typecheck` passes
 - [ ] `Database.transaction()` used for any multi-step write operation
 - [ ] No partial writes possible — all related records created/updated/deleted inside the same transaction
 - [ ] Return value from the callback captured and used after the transaction
 - [ ] `Database.transactionWithRetry()` used for operations prone to deadlocks
-- [ ] `bun check` passes
-- [ ] `bun lint` passes
+- [ ] the TypeScript check passes
+- [ ] the configured lint check passes

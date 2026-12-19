@@ -3,6 +3,7 @@ name: add-validator
 description: Add a validator class that handles request input validation using Zod.
 ---
 
+
 # Skill: Add a Validator
 
 > Also read the **Add / Update Translations** skill: all user-facing validation error messages must be localized via `i18n.t(...)`.
@@ -20,12 +21,12 @@ description: Add a validator class that handles request input validation using Z
 - For database existence/uniqueness checks, use rules from `@/core/validator/rules` — not controller-level checks.
 - Every Zod constraint with a user-facing message must use a localized key via `this.context.i18n.t(...)`.
 
-## Axon Command
+## Ace Command
 ```bash
-bun axon make:validator <feature> <name> [-p <portal>]
+node ace make:validator <feature>
 # e.g.
-bun axon make:validator accounts AccountsValidator
-bun axon make:validator accounts AccountsValidator -p admin
+node ace make:validator accounts
+node ace make:validator accounts
 ```
 
 > `showId()` picks uuid vs int from the feature model's `useUUID` flag — no `--uuid` flag on `make:validator` (and `make:feature` / `make:portal` must not pass one).
@@ -42,6 +43,26 @@ src/features/<name>/validators/<portal>/<PluralName>Validator.ts
 ```
 
 ## Structure
+
+The `BaseValidator`, shared schema catalog and localization helpers in the examples are planned components. Implement them before using those examples. Current validators return Zod schemas directly.
+
+~~~ts
+import z from 'zod'
+import { listQuery } from '../../../core/queries/list_query.js'
+
+export default class EventsValidator {
+  static list() {
+    return listQuery(['createdAt', 'type'] as const).extend({
+      workspaceId: z.uuid(),
+      visitorId: z.uuid().optional(),
+      sessionId: z.uuid().optional(),
+    })
+  }
+
+  static show() { return z.object({ id: z.uuid() }) }
+}
+~~~
+For body and parameter schemas, parse request.body() and params respectively. Add shared schema helpers only when the relevant component exists.
 
 Validators extend `BaseValidator.for(Model)` and expose controller-facing schema methods that return Zod schemas.
 
@@ -200,7 +221,7 @@ return {
 }
 ```
 
-> Reference headers by their lowercase wire names (`'x-store-subdomain'`, `'accept-language'`, `'user-agent'`) — Elysia normalizes incoming header keys to lowercase.
+> Reference headers by their lowercase wire names (`'x-store-subdomain'`, `'accept-language'`, `'user-agent'`) — HTTP header names are case insensitive.
 
 ## Shared Schema Catalog
 
@@ -517,6 +538,10 @@ description: text({ message: this.context.i18n.t('Examples.Validations.Descripti
 | Method names | camelCase, matching the controller action except `list()` → `index()` and reusable `show()` | `list`, `show`, `create`, `update`, `delete` |
 
 ## Checklist
+
+- [ ] `bun run lint` passes
+- [ ] `bun run check` passes
+- [ ] `bun run typecheck` passes
 - [ ] Validator file in `src/features/<name>/validators/<portal>/`
 - [ ] Class name is the feature name in PascalCase plural + `Validator`
 - [ ] Class extends `BaseValidator.for(Model)`
@@ -534,5 +559,5 @@ description: text({ message: this.context.i18n.t('Examples.Validations.Descripti
 - [ ] Validation locale keys follow `Field_Condition_Error` format under `FeatureName.Validations`
 - [ ] Locale keys added for every language in `src/config/i18nConfig.ts` → `supportedLocales`
 - [ ] `update()` fields marked `.optional()` for partial updates
-- [ ] `bun check` passes
-- [ ] `bun lint` passes
+- [ ] the TypeScript check passes
+- [ ] the configured lint check passes

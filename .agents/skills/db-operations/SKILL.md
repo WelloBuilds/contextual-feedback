@@ -3,6 +3,7 @@ name: db-operations
 description: Run database operational commands (seed, backup, restore, reset, status) with safe workflow checks.
 ---
 
+
 # Skill: Database Operations
 
 ## When to Use
@@ -10,14 +11,14 @@ description: Run database operational commands (seed, backup, restore, reset, st
 
 ## Common Commands
 ```bash
-bun axon migrate:status
-bun axon db:seed
-bun axon db:seed --all
-bun axon db:backup
-bun axon db:restore
-bun axon db:size
-bun axon db:wipe
-bun axon db:reset
+# Project template or workflow required for migrate:status.
+# Project template or workflow required for db:seed.
+# Project template or workflow required for db:seed.
+# Project template or workflow required for db:backup.
+# Project template or workflow required for db:restore.
+# Project template or workflow required for db:size.
+# Project template or workflow required for db:wipe.
+# Project template or workflow required for db:reset.
 ```
 
 ## Safety Rules
@@ -27,6 +28,10 @@ bun axon db:reset
 - Record what was run and why in task/PR notes.
 
 ## Checklist
+
+- [ ] `bun run lint` passes
+- [ ] `bun run check` passes
+- [ ] `bun run typecheck` passes
 - [ ] Correct environment confirmed
 - [ ] Backups taken when needed
 - [ ] Destructive commands intentionally scoped

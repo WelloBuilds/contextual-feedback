@@ -58,6 +58,10 @@ when dashboard users and tenant demo data are needed.
 Store customers are not seeded by default — register via `POST /v1/store/auth/register` with `x-store-subdomain` (or `x-store-host`) headers, or create with `CustomerFactory` + password.
 
 ## Checklist
+
+- [ ] `bun run lint` passes
+- [ ] `bun run check` passes
+- [ ] `bun run typecheck` passes
 - [ ] New dashboard routes use `authUser` + dashboard middleware/policies as needed
 - [ ] New admin routes use `authAdmin`
 - [ ] Store catalog routes stay public; customer-only routes use `authCustomer` middleware

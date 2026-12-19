@@ -3,6 +3,7 @@ name: add-enum
 description: Brief description of what this Skill does and when to use it
 ---
 
+
 # Skill: Add Enum
 Detailed instructions for the agent.
 
@@ -16,7 +17,7 @@ Detailed instructions for the agent.
 - Use best practices and patterns.
 - Use the ask questions tool if you need to clarify requirements with the user.
 
-## Axon Command
+## Ace Command
 ```bash
 node ace make:enum <feature>
 # e.g.
@@ -71,6 +72,10 @@ type: this.context.i18n.localizeValue('Transactions.Type', item.type)
 See the **Add / Update Translations** skill for locale key conventions.
 
 ## Checklist
+
+- [ ] `bun run lint` passes
+- [ ] `bun run check` passes
+- [ ] `bun run typecheck` passes
 - [ ] File in `src/features/<name>/enums/<name>`
 - [ ] Uses `as const` object + companion type (not TypeScript `enum`)
 - [ ] Object keys are PascalCase; values are snake_case strings

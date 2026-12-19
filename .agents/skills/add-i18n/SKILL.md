@@ -3,6 +3,7 @@ name: add-i18n
 description: Add or update translations (i18n) for a feature or globally across the project.
 ---
 
+
 # Skill: Add / Update Translations (i18n)
 
 The supported languages are defined in `src/config/i18nConfig.ts` (`supportedLocales`). Always check that file for the current list — do not assume a fixed set of languages.
@@ -14,15 +15,15 @@ The underlying library is **i18xs** (not i18next). Locale files are auto-discove
 - Use when scaffolding a new language across the entire project.
 - Use when localizing enum values for API responses.
 
-## Axon Command
+## Ace Command
 ```bash
 # Creates locale JSON files for a NEW feature (run once during feature scaffolding)
-bun axon make:feature <feature>
+node ace make:feature <feature>
 
 # Creates GLOBAL locale JSON files (for shared/cross-feature strings)
-bun axon make:localization <name>
+# Project template or workflow required for make:localization.
 # e.g.
-bun axon make:localization Transactions
+# Project template or workflow required for make:localization.
 # Output: src/locales/<lang>/<name>.json  (one file per supported locale)
 ```
 
@@ -169,6 +170,10 @@ rg -n "\".*\b(the|and|or|is|are|not|required|successfully|invalid|please)\b.*\""
 ```
 
 ## Checklist
+
+- [ ] `bun run lint` passes
+- [ ] `bun run check` passes
+- [ ] `bun run typecheck` passes
 - [ ] Key added to a locale file for every language in `src/config/i18nConfig.ts` → `supportedLocales`
 - [ ] New locale values are translated (not copied English placeholders)
 - [ ] Feature namespace (top-level JSON key) matches the feature directory name in PascalCase
@@ -180,5 +185,5 @@ rg -n "\".*\b(the|and|or|is|are|not|required|successfully|invalid|please)\b.*\""
 - [ ] Placeholder identifiers are preserved in English across all locale files
 - [ ] AI translation used strict prompt + produced coverage report (if AI-assisted)
 - [ ] Post-translation heuristic scan completed for accidental English leftovers
-- [ ] `bun check` passes
-- [ ] `bun lint` passes
+- [ ] the TypeScript check passes
+- [ ] the configured lint check passes
